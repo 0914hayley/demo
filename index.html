@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>晚餐決定器</title>
+  <style>
+    :root { --bg: radial-gradient(circle at top, #355c7d 0%, #1f2a44 45%, #111827 100%); --panel: rgba(17,24,39,.74); --panel-strong: rgba(30,41,59,.9); --line: rgba(255,255,255,.12); --text: #f8fafc; --muted: #cbd5e1; --accent: #f59e0b; --accent-strong: #f97316; --shadow: 0 24px 60px rgba(0,0,0,.28); --success: #34d399; --warning: #fb7185; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; font-family: "Segoe UI", "Noto Sans TC", sans-serif; color: var(--text); background: var(--bg); padding: 22px; }
+    .shell { width: min(1160px,100%); margin: 0 auto; background: rgba(255,255,255,.05); border: 1px solid var(--line); border-radius: 30px; box-shadow: var(--shadow); backdrop-filter: blur(12px); overflow: hidden; }
+    .hero { padding: 28px 28px 10px; background: radial-gradient(circle at top right, rgba(245,158,11,.22), transparent 32%), radial-gradient(circle at left, rgba(52,211,153,.16), transparent 26%); }
+    h1 { margin: 0; font-size: clamp(2.1rem, 5vw, 3.4rem); letter-spacing: .02em; }
+    .subtitle,.status,.meta,.footer-note,.manager-status,.manager-note { color: var(--muted); line-height: 1.7; }
+    .subtitle { max-width: 900px; margin: 10px 0 0; }
+    .summary,.manager-grid { display: grid; gap: 16px; padding: 18px 28px 0; }
+    .summary { grid-template-columns: 1.3fr 1fr; }
+    .manager-grid { grid-template-columns: 1.2fr .8fr; padding-bottom: 28px; }
+    .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 24px; padding: 20px; }
+    .panel-title { margin: 0 0 10px; font-size: .96rem; color: var(--muted); letter-spacing: .08em; }
+    .tabs,.actions,.stats,.form-grid,.card-actions,.backup-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; padding: 18px 28px 0; }
+    .ghost-btn,.primary-btn,.tab,.small-btn { border: 0; border-radius: 999px; cursor: pointer; transition: transform .18s ease; }
+    .ghost-btn:hover,.primary-btn:hover,.tab:hover,.small-btn:hover { transform: translateY(-1px); }
+    .primary-btn { padding: 13px 20px; color: #111827; background: linear-gradient(135deg, var(--accent), var(--accent-strong)); font-weight: 800; box-shadow: 0 12px 28px rgba(249,115,22,.28); }
+    .ghost-btn,.tab,.small-btn { padding: 12px 18px; color: var(--text); background: rgba(255,255,255,.08); }
+    .small-btn { padding: 8px 12px; font-size: .88rem; }
+    .tab.active { color: #1f2937; background: linear-gradient(135deg, #fbbf24, #fb923c); font-weight: 800; }
+    .stat { padding: 10px 12px; border-radius: 16px; background: rgba(255,255,255,.05); color: var(--muted); min-width: 110px; }
+    .stat strong { display: block; margin-top: 4px; color: var(--text); font-size: 1.15rem; }
+    .highlight { font-size: clamp(1.5rem, 4vw, 2.3rem); margin: 0 0 8px; }
+    .form-grid input { flex: 1 1 180px; min-width: 0; padding: 13px 16px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: var(--text); outline: none; }
+    .manager-empty,.empty { padding: 20px; border-radius: 20px; background: var(--panel-strong); border: 1px dashed var(--line); color: var(--muted); }
+    .list-wrap { padding: 20px 28px 0; }
+    .list-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .list-head h2,.card h3 { margin: 0; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .card { padding: 18px; border-radius: 24px; background: linear-gradient(180deg, rgba(30,41,59,.96), rgba(15,23,42,.92)); border: 1px solid var(--line); cursor: pointer; transition: transform .18s ease,border-color .18s ease,box-shadow .18s ease; }
+    .card:hover { border-color: rgba(251,146,60,.7); box-shadow: 0 14px 28px rgba(0,0,0,.18); }
+    .badge { display: inline-flex; padding: 7px 10px; border-radius: 999px; background: rgba(52,211,153,.12); color: #a7f3d0; font-size: .88rem; margin-bottom: 12px; }
+    .tag-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .tag { display: inline-flex; padding: 6px 10px; border-radius: 999px; background: rgba(255,255,255,.08); color: var(--text); font-size: .82rem; }
+    .tag.manual { background: rgba(245,158,11,.18); color: #fde68a; }
+    .hidden-list { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .hidden-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 16px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.06); }
+    @media (max-width: 960px) { .summary,.manager-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) { body { padding: 12px; } .hero,.controls,.summary,.list-wrap,.manager-grid,.footer-note { padding-left: 16px; padding-right: 16px; } .controls,.list-head,.form-grid { align-items: stretch; } .actions button,.form-grid button,.hidden-item button { width: 100%; } .hidden-item { align-items: stretch; flex-direction: column; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="hero">
+      <h1>晚餐決定器</h1>
+      <p class="subtitle">候選清單優先顯示，只會抽出目前還在營業的餐廳。手動補店與隱藏店管理被放到最下方，畫面看起來會更乾淨。</p>
+    </section>
+    <section class="controls">
+      <div class="tabs" id="tabs"></div>
+      <div class="actions">
+        <button class="ghost-btn" id="resetBtn">清除吃過紀錄</button>
+        <button class="primary-btn" id="pickBtn">今晚吃這家</button>
+      </div>
+    </section>
+    <section class="summary">
+      <article class="panel">
+        <p class="panel-title">本輪推薦</p>
+        <h2 class="highlight" id="heroPick">按下右邊按鈕開始抽</h2>
+        <p class="status" id="status">這版會依目前時間先過濾營業中的店家，再幫你抽晚餐。</p>
+      </article>
+      <article class="panel">
+        <p class="panel-title">目前狀態</p>
+        <p class="status" id="areaDesc">土城美食待抽中。</p>
+        <div class="stats">
+          <div class="stat">候選店家<strong id="countStat">0</strong></div>
+          <div class="stat">營業中<strong id="openCountStat">0</strong></div>
+          <div class="stat">已吃過<strong id="historyStat">0</strong></div>
+          <div class="stat">手動補店<strong id="customCountStat">0</strong></div>
+          <div class="stat">隱藏店家<strong id="hiddenCountStat">0</strong></div>
+        </div>
+      </article>
+    </section>
+    <section class="list-wrap">
+      <div class="list-head">
+        <h2 id="listTitle">候選清單</h2>
+        <div class="status">只顯示目前營業中的餐廳；點卡片開 Google Maps</div>
+      </div>
+      <div class="cards" id="list"><div class="empty">按下「今晚吃這家」開始抽晚餐。</div></div>
+    </section>
+    <section class="manager-grid">
+      <article class="panel">
+        <p class="panel-title">手動補店家</p>
+        <div class="form-grid">
+          <input id="customNameInput" type="text" placeholder="店名">
+          <input id="customRatingInput" type="number" min="0" max="5" step="0.1" value="4.5" placeholder="評分">
+          <input id="customPriceInput" type="text" placeholder="平均價位，例如 $200-350">
+          <input id="customCuisineInput" type="text" placeholder="餐點種類，例如 義式、串燒">
+          <input id="customHoursInput" type="text" placeholder="營業時間，例如 11:00-14:00,17:00-21:00">
+          <input id="customMapInput" type="text" placeholder="Google Maps 連結，可留空">
+          <button class="primary-btn" id="addCustomBtn">加入這間店</button>
+        </div>
+        <div class="backup-actions" style="margin-top:12px;">
+          <button class="ghost-btn" id="exportBtn">匯出 Excel 用檔</button>
+          <button class="ghost-btn" id="importBtn">匯入 Excel 用檔</button>
+          <input id="importFileInput" type="file" accept=".csv,text/csv" style="display:none;">
+        </div>
+        <div class="manager-status" id="customStatus">這裡只保留新增表單，不另外列出你手動新增過的清單。</div>
+        <div class="manager-note" id="customSummary"></div>
+      </article>
+      <article class="panel">
+        <p class="panel-title">隱藏店家</p>
+        <div class="manager-status">點候選卡片上的「不想看到」後，店家會出現在這裡，可再恢復。</div>
+        <div class="hidden-list" id="hiddenList"></div>
+      </article>
+    </section>
+    <p class="footer-note">手動補店、隱藏店、吃過紀錄都會存在瀏覽器 localStorage。手動新增的店會在候選卡片上另外標示。</p>
+  </main>
+  <script src="./app.js"></script>
+</body>
+</html>
